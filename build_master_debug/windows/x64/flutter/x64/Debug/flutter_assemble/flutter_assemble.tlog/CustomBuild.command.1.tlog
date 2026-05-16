@@ -1,0 +1,28 @@
+^C:\USERS\PROFESSIONAL\DOCUMENTS\TESTER1\BUILD_MASTER_DEBUG\WINDOWS\X64\CMAKEFILES\26A3240C4DC49E2A8E0A2E24BE9F6AF3\FLUTTER_WINDOWS.DLL.RULE
+setlocal
+"G:\Program Files\Microsoft Visual Studio\18\Community\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe" -E env FLUTTER_ROOT=C:\src\flutter\flutter PROJECT_DIR=C:\Users\Professional\Documents\tester1 FLUTTER_ROOT=C:\src\flutter\flutter FLUTTER_EPHEMERAL_DIR=C:\Users\Professional\Documents\tester1\windows\flutter\ephemeral PROJECT_DIR=C:\Users\Professional\Documents\tester1 FLUTTER_TARGET=lib/main_master.dart DART_DEFINES=RkxVVFRFUl9WRVJTSU9OPTMuNDEuNA==,RkxVVFRFUl9DSEFOTkVMPXN0YWJsZQ==,RkxVVFRFUl9HSVRfVVJMPWh0dHBzOi8vZ2l0aHViLmNvbS9mbHV0dGVyL2ZsdXR0ZXIuZ2l0,RkxVVFRFUl9GUkFNRVdPUktfUkVWSVNJT049ZmYzN2JlZjYwMw==,RkxVVFRFUl9FTkdJTkVfUkVWSVNJT049ZTRiOGRjYTNmMQ==,RkxVVFRFUl9EQVJUX1ZFUlNJT049My4xMS4x DART_OBFUSCATION=false TRACK_WIDGET_CREATION=true TREE_SHAKE_ICONS=false PACKAGE_CONFIG=C:\Users\Professional\Documents\tester1\.dart_tool\package_config.json C:/src/flutter/flutter/packages/flutter_tools/bin/tool_backend.bat windows-x64 Debug
+if %errorlevel% neq 0 goto :cmEnd
+:cmEnd
+endlocal & call :cmErrorLevel %errorlevel% & goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd
+^C:\USERS\PROFESSIONAL\DOCUMENTS\TESTER1\BUILD_MASTER_DEBUG\WINDOWS\X64\CMAKEFILES\7096B8DE02AD75E68EA9E08C7A897447\FLUTTER_ASSEMBLE.RULE
+setlocal
+:cmEnd
+endlocal & call :cmErrorLevel %errorlevel% & goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd
+^C:\USERS\PROFESSIONAL\DOCUMENTS\TESTER1\WINDOWS\FLUTTER\CMAKELISTS.TXT
+setlocal
+"G:\Program Files\Microsoft Visual Studio\18\Community\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe" -SC:/Users/Professional/Documents/tester1/windows -BC:/Users/Professional/Documents/tester1/build_master_debug/windows/x64 --check-stamp-file C:/Users/Professional/Documents/tester1/build_master_debug/windows/x64/flutter/CMakeFiles/generate.stamp
+if %errorlevel% neq 0 goto :cmEnd
+:cmEnd
+endlocal & call :cmErrorLevel %errorlevel% & goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd

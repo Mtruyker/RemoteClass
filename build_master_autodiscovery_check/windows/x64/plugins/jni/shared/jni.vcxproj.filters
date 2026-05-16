@@ -1,0 +1,22 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="18.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <ClCompile Include="C:\Users\Professional\Documents\tester1\windows\flutter\ephemeral\.plugin_symlinks\jni\src\dartjni.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\Professional\Documents\tester1\windows\flutter\ephemeral\.plugin_symlinks\jni\src\third_party\global_jni_env.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\Professional\Documents\tester1\windows\flutter\ephemeral\.plugin_symlinks\jni\src\include\dart_api_dl.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <CustomBuild Include="C:\Users\Professional\Documents\tester1\windows\flutter\ephemeral\.plugin_symlinks\jni\src\CMakeLists.txt" />
+  </ItemGroup>
+  <ItemGroup>
+    <Filter Include="Source Files">
+      <UniqueIdentifier>{9FF79B76-3527-3211-8970-691CB07D9876}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+</Project>

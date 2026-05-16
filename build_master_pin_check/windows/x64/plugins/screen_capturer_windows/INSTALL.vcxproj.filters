@@ -1,0 +1,13 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="18.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <CustomBuild Include="C:\Users\Professional\Documents\tester1\build_master_pin_check\windows\x64\CMakeFiles\a1a6aa087d1a3d3aef1afebd7092d97e\INSTALL_force.rule">
+      <Filter>CMake Rules</Filter>
+    </CustomBuild>
+  </ItemGroup>
+  <ItemGroup>
+    <Filter Include="CMake Rules">
+      <UniqueIdentifier>{FCB9971C-E069-36AE-ACD8-94E59E4809FB}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+</Project>

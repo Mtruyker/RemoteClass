@@ -1,0 +1,10 @@
+^C:\USERS\PROFESSIONAL\DOCUMENTS\TESTER1\BUILD_MASTER_WEBRTC_CHECK\WINDOWS\X64\CMAKEFILES\9792EFB8ACC561B81116B8E30CB516D5\GENERATE.STAMP.RULE
+setlocal
+"G:\Program Files\Microsoft Visual Studio\18\Community\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe" -SC:/Users/Professional/Documents/tester1/windows -BC:/Users/Professional/Documents/tester1/build_master_webrtc_check/windows/x64 --check-stamp-list CMakeFiles/generate.stamp.list --vs-solution-file C:/Users/Professional/Documents/tester1/build_master_webrtc_check/windows/x64/tester1.slnx
+if %errorlevel% neq 0 goto :cmEnd
+:cmEnd
+endlocal & call :cmErrorLevel %errorlevel% & goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd

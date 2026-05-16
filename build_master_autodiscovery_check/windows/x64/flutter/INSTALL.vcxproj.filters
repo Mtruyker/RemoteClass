@@ -1,0 +1,13 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="18.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <CustomBuild Include="C:\Users\Professional\Documents\tester1\build_master_autodiscovery_check\windows\x64\CMakeFiles\2b4dca1989df0f614fb46a5d602a7265\INSTALL_force.rule">
+      <Filter>CMake Rules</Filter>
+    </CustomBuild>
+  </ItemGroup>
+  <ItemGroup>
+    <Filter Include="CMake Rules">
+      <UniqueIdentifier>{DA5C4977-05F3-3827-9DCF-B7F19EA60747}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+</Project>

@@ -1,0 +1,13 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="18.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <CustomBuild Include="C:\Users\Professional\Documents\tester1\build_student_autodiscovery_check\windows\x64\CMakeFiles\5a00c296a31858ccd59b5792edf7eb2b\INSTALL_force.rule">
+      <Filter>CMake Rules</Filter>
+    </CustomBuild>
+  </ItemGroup>
+  <ItemGroup>
+    <Filter Include="CMake Rules">
+      <UniqueIdentifier>{46D6E570-8C78-330D-9112-98D0FA11113B}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+</Project>

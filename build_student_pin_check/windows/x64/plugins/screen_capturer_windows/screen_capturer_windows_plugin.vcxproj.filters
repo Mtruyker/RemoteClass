@@ -1,0 +1,30 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="18.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <ClCompile Include="C:\Users\Professional\Documents\tester1\windows\flutter\ephemeral\.plugin_symlinks\screen_capturer_windows\windows\screen_capturer_windows_plugin_c_api.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\Professional\Documents\tester1\windows\flutter\ephemeral\.plugin_symlinks\screen_capturer_windows\windows\screen_capturer_windows_plugin.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="C:\Users\Professional\Documents\tester1\windows\flutter\ephemeral\.plugin_symlinks\screen_capturer_windows\windows\include\screen_capturer_windows\screen_capturer_windows_plugin_c_api.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="C:\Users\Professional\Documents\tester1\windows\flutter\ephemeral\.plugin_symlinks\screen_capturer_windows\windows\screen_capturer_windows_plugin.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <CustomBuild Include="C:\Users\Professional\Documents\tester1\windows\flutter\ephemeral\.plugin_symlinks\screen_capturer_windows\windows\CMakeLists.txt" />
+  </ItemGroup>
+  <ItemGroup>
+    <Filter Include="Header Files">
+      <UniqueIdentifier>{3D693A9D-65E9-331E-A7C5-8823E0E86D6B}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files">
+      <UniqueIdentifier>{E82C58A0-AA18-3F1C-BA7B-E16ADFDC3458}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+</Project>

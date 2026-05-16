@@ -1,0 +1,13 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="18.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <CustomBuild Include="C:\Users\Professional\Documents\tester1\build_student_keyauth_check\windows\x64\CMakeFiles\1835560513246e27622e5640a3f516e2\INSTALL_force.rule">
+      <Filter>CMake Rules</Filter>
+    </CustomBuild>
+  </ItemGroup>
+  <ItemGroup>
+    <Filter Include="CMake Rules">
+      <UniqueIdentifier>{3795D0C9-9C21-3B2D-8152-46E750AA50C9}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+</Project>

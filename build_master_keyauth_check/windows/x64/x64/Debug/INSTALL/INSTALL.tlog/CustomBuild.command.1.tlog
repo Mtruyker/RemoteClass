@@ -1,0 +1,10 @@
+^C:\USERS\PROFESSIONAL\DOCUMENTS\TESTER1\BUILD_MASTER_KEYAUTH_CHECK\WINDOWS\X64\CMAKEFILES\A5C5BD851E2F37A9863A8F47D65C5112\INSTALL_FORCE.RULE
+setlocal
+cd .
+if %errorlevel% neq 0 goto :cmEnd
+:cmEnd
+endlocal & call :cmErrorLevel %errorlevel% & goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd
