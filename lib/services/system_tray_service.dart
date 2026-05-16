@@ -3,35 +3,30 @@ import 'dart:io';
 
 import 'package:system_tray/system_tray.dart';
 
-enum TrayState {
-  idle,
-  connecting,
-  connected,
-  locked,
-}
+enum TrayState { idle, connecting, connected, locked }
 
 typedef TrayCallback = void Function();
 
 class SystemTrayServiceCallbacks {
-  const SystemTrayServiceCallbacks({
-    required TrayCallback onOpenWindow,
-    required TrayCallback onRequestHelp,
-    required TrayCallback onDisconnect,
-    required TrayCallback onExit,
-  });
-
   final TrayCallback onOpenWindow;
   final TrayCallback onRequestHelp;
   final TrayCallback onDisconnect;
   final TrayCallback onExit;
+
+  const SystemTrayServiceCallbacks({
+    required this.onOpenWindow,
+    required this.onRequestHelp,
+    required this.onDisconnect,
+    required this.onExit,
+  });
 }
 
 class SystemTrayService {
   SystemTrayService(SystemTrayServiceCallbacks callbacks)
-      : _onOpenWindow = callbacks.onOpenWindow,
-       _onRequestHelp = callbacks.onRequestHelp,
-       _onDisconnect = callbacks.onDisconnect,
-       _onExit = callbacks.onExit {
+    : _onOpenWindow = callbacks.onOpenWindow,
+      _onRequestHelp = callbacks.onRequestHelp,
+      _onDisconnect = callbacks.onDisconnect,
+      _onExit = callbacks.onExit {
     _tray = SystemTray();
   }
 
@@ -51,9 +46,6 @@ class SystemTrayService {
       _iconPath = '';
       return _iconPath!;
     }
-    // Use a built-in Windows icon path - system tray requires an actual .ico file.
-    // For production, place RemoteClass.ico in assets/icons/ and use that path.
-    // We use an empty path which lets system_tray use a default icon.
     _iconPath = '';
     return _iconPath!;
   }
@@ -62,7 +54,7 @@ class SystemTrayService {
     if (!Platform.isWindows) return;
     if (_isInitialized) return;
 
-    final icon = await _iconPath;
+    final icon = await iconPath;
     await _tray.initSystemTray(
       title: 'RemoteClass Student',
       iconPath: icon,
@@ -96,39 +88,29 @@ class SystemTrayService {
 
     _tray.setToolTip(tooltip);
 
-    final menu = Menu();
-
-    await menu.buildFrom([
-      MenuItemLabel(
-        label: 'Открыть интерфейс',
-        onClicked: (item) => _onOpenWindow(),
-      ),
+    await _tray.setContextMenu([
+      MenuItem(label: 'Открыть интерфейс', onClicked: _onOpenWindow),
       MenuSeparator(),
-      MenuItemLabel(
+      MenuItem(
         label: 'Запросить помощь',
         enabled: state == TrayState.connected || state == TrayState.locked,
-        onClicked: (item) => _onRequestHelp(),
+        onClicked: _onRequestHelp,
       ),
-      MenuItemLabel(
+      MenuItem(
         label: 'Отключиться',
-        enabled: state == TrayState.connected ||
+        enabled:
+            state == TrayState.connected ||
             state == TrayState.connecting ||
             state == TrayState.locked,
-        onClicked: (item) => _onDisconnect(),
+        onClicked: _onDisconnect,
       ),
       MenuSeparator(),
-      MenuItemLabel(
-        label: 'Выход',
-        onClicked: (item) => _onExit(),
-      ),
+      MenuItem(label: 'Выход', onClicked: _onExit),
     ]);
-
-    await _tray.setContextMenu(menu);
   }
 
   void dispose() {
     if (!_isInitialized) return;
-    _tray.destroy();
     _isInitialized = false;
   }
 }

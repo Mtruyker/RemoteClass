@@ -48,9 +48,9 @@ class _TreeHeader extends StatelessWidget {
           Expanded(
             child: Text(
               'Компьютеры',
-              style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
+              style: Theme.of(
+                context,
+              ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
             ),
           ),
           IconButton(
@@ -124,13 +124,14 @@ class _NoGroupsView extends StatelessWidget {
           'Нажмите + чтобы создать\nпервую группу',
           textAlign: TextAlign.center,
           style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: Theme.of(context).colorScheme.outline,
-              ),
+            color: Theme.of(context).colorScheme.outline,
+          ),
         ),
         const SizedBox(height: 12),
         if (state.devices.isNotEmpty)
           ...state.devices.map(
-            (d) => _DeviceTreeItem(device: d, isSelected: false, inGroup: false),
+            (d) =>
+                _DeviceTreeItem(device: d, isSelected: false, inGroup: false),
           ),
       ],
     );
@@ -153,14 +154,12 @@ class _TreeListView extends StatelessWidget {
             child: TextButton.icon(
               icon: const Icon(Icons.check_circle_outline, size: 16),
               label: const Text('Показать всех'),
-              style: TextButton.styleFrom(
-                alignment: Alignment.centerLeft,
-              ),
-              onPressed: () =>
-                  context.read<TeacherCubit>().selectGroup(null),
+              style: TextButton.styleFrom(alignment: Alignment.centerLeft),
+              onPressed: () => context.read<TeacherCubit>().selectGroup(null),
             ),
           ),
-        for (final group in state.groups) _GroupTile(group: group, state: state),
+        for (final group in state.groups)
+          _GroupTile(group: group, state: state),
       ],
     );
   }
@@ -176,8 +175,9 @@ class _GroupTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final isSelected = state.selectedGroupId == group.id;
     final cubit = context.read<TeacherCubit>();
-    final devicesInGroup =
-        state.devices.where((d) => group.deviceIds.contains(d.id)).toList();
+    final devicesInGroup = state.devices
+        .where((d) => group.deviceIds.contains(d.id))
+        .toList();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -187,8 +187,9 @@ class _GroupTile extends StatelessWidget {
           onSecondaryTap: () => _showGroupMenu(context),
           child: Container(
             color: isSelected
-                ? Theme.of(context).colorScheme.primaryContainer
-                    .withValues(alpha: 0.5)
+                ? Theme.of(
+                    context,
+                  ).colorScheme.primaryContainer.withValues(alpha: 0.5)
                 : null,
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
             child: Row(
@@ -196,9 +197,7 @@ class _GroupTile extends StatelessWidget {
                 InkWell(
                   onTap: () => cubit.toggleGroupExpanded(group.id),
                   child: Icon(
-                    group.isExpanded
-                        ? Icons.expand_more
-                        : Icons.chevron_right,
+                    group.isExpanded ? Icons.expand_more : Icons.chevron_right,
                     size: 18,
                   ),
                 ),
@@ -217,10 +216,14 @@ class _GroupTile extends StatelessWidget {
                   ),
                 ),
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 2,
+                  ),
                   decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                    color: Theme.of(
+                      context,
+                    ).colorScheme.surfaceContainerHighest,
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(
@@ -244,58 +247,58 @@ class _GroupTile extends StatelessWidget {
     );
   }
 
-  void _showGroupMenu(BuildContext context) {
+  Future<void> _showGroupMenu(BuildContext context) async {
     final cubit = context.read<TeacherCubit>();
-    showMenu<String>(
+    final value = await showMenu<String>(
       context: context,
       items: [
         const PopupMenuItem(value: 'rename', child: Text('Переименовать')),
         const PopupMenuItem(value: 'delete', child: Text('Удалить')),
       ],
-    ).then((value) {
-      if (value == null) return;
-      if (value == 'delete') {
-        cubit.removeGroup(group.id);
-        return;
-      }
-      if (value == 'rename') {
-        final nav = Navigator.of(context);
-        final ctrl = TextEditingController(text: group.name);
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (!context.mounted) return;
-          nav.push(
-            DialogRoute(
-              context: context,
-              builder: (_) => AlertDialog(
-                title: const Text('Переименовать группу'),
-                content: TextField(
-                  controller: ctrl,
-                  autofocus: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Название',
-                    border: OutlineInputBorder(),
-                  ),
+    );
+    if (value == null) return;
+    if (value == 'delete') {
+      cubit.removeGroup(group.id);
+      return;
+    }
+    if (value == 'rename') {
+      if (!context.mounted) return;
+      final nav = Navigator.of(context);
+      final ctrl = TextEditingController(text: group.name);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!context.mounted) return;
+        nav.push(
+          DialogRoute(
+            context: context,
+            builder: (_) => AlertDialog(
+              title: const Text('Переименовать группу'),
+              content: TextField(
+                controller: ctrl,
+                autofocus: true,
+                decoration: const InputDecoration(
+                  labelText: 'Название',
+                  border: OutlineInputBorder(),
                 ),
-                actions: [
-                  TextButton(
-                    onPressed: () => nav.pop(),
-                    child: const Text('Отмена'),
-                  ),
-                  FilledButton(
-                    onPressed: () {
-                      final name = ctrl.text.trim();
-                      if (name.isNotEmpty) cubit.renameGroup(group.id, name);
-                      nav.pop();
-                    },
-                    child: const Text('Сохранить'),
-                  ),
-                ],
               ),
+              actions: [
+                TextButton(
+                  onPressed: () => nav.pop(),
+                  child: const Text('Отмена'),
+                ),
+                FilledButton(
+                  onPressed: () {
+                    final name = ctrl.text.trim();
+                    if (name.isNotEmpty) cubit.renameGroup(group.id, name);
+                    nav.pop();
+                  },
+                  child: const Text('Сохранить'),
+                ),
+              ],
             ),
-          );
-        });
-      }
-    });
+          ),
+        );
+      });
+    }
   }
 }
 
@@ -349,9 +352,9 @@ class _DeviceTreeItem extends StatelessWidget {
                   Text(
                     device.ipAddress,
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          fontSize: 11,
-                          color: Theme.of(context).colorScheme.outline,
-                        ),
+                      fontSize: 11,
+                      color: Theme.of(context).colorScheme.outline,
+                    ),
                     overflow: TextOverflow.ellipsis,
                   ),
                 ],
@@ -385,10 +388,7 @@ class _DeviceStatusIndicator extends StatelessWidget {
     return Container(
       width: 8,
       height: 8,
-      decoration: BoxDecoration(
-        color: color,
-        shape: BoxShape.circle,
-      ),
+      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
     );
   }
 }

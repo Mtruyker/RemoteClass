@@ -7,10 +7,7 @@ import 'cubit/student_cubit.dart';
 import 'demonstration_view_screen.dart';
 
 class StudentClientScreen extends StatefulWidget {
-  const StudentClientScreen({
-    super.key,
-    this.onExitRequested,
-  });
+  const StudentClientScreen({super.key, this.onExitRequested});
 
   final VoidCallback? onExitRequested;
 
@@ -38,7 +35,7 @@ class _StudentClientScreenState extends State<StudentClientScreen>
     if (shouldHide) {
       await windowManager.hide();
     } else {
-      widget.onExitRequested();
+      widget.onExitRequested?.call();
     }
   }
 

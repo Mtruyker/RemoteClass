@@ -2,12 +2,28 @@
 cmake_minimum_required(VERSION 3.13)
 project(runner LANGUAGES CXX)
 
-# The name of the executable created for the application. Change this to change
-# the on-disk name of your application.
-set(BINARY_NAME "tester1")
+# The name of the executable created for the application.
+#
+# Set REMOTE_CLASS_APP=master or REMOTE_CLASS_APP=student before running
+# flutter build to produce separate Linux binaries from the same project.
+set(BINARY_NAME "RemoteClassDev")
+set(APP_DISPLAY_NAME "RemoteClass Dev")
+set(APPLICATION_ID "com.remoteclass.dev")
+
+set(REMOTE_CLASS_APP "$ENV{REMOTE_CLASS_APP}")
+if(REMOTE_CLASS_APP STREQUAL "master")
+  set(BINARY_NAME "RemoteClassMaster")
+  set(APP_DISPLAY_NAME "RemoteClass Master")
+  set(APPLICATION_ID "com.remoteclass.master")
+elseif(REMOTE_CLASS_APP STREQUAL "student")
+  set(BINARY_NAME "RemoteClassStudent")
+  set(APP_DISPLAY_NAME "RemoteClass Student Service")
+  set(APPLICATION_ID "com.remoteclass.student")
+endif()
+message(STATUS "RemoteClass Linux target: ${REMOTE_CLASS_APP} -> ${BINARY_NAME}")
+
 # The unique GTK application identifier for this application. See:
 # https://wiki.gnome.org/HowDoI/ChooseApplicationID
-set(APPLICATION_ID "com.example.tester1")
 
 # Explicitly opt in to modern CMake behaviors to avoid warnings with recent
 # versions of CMake.

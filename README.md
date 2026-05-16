@@ -276,6 +276,95 @@ build/windows/x64/runner/Release/RemoteClassStudent.exe
 Обычный `flutter build windows -t ...` без переменной окружения соберет dev-имя,
 поэтому для финальных сборок используйте скрипты выше.
 
+### Linux: Lubuntu Master и RedOS Student
+
+Для Linux добавлены отдельные точки сборки под схему развертывания:
+
+- Lubuntu -> `RemoteClass Master`;
+- RedOS -> `RemoteClass Student Service`.
+
+Debug-запуск Master на Lubuntu:
+
+```bash
+bash scripts/run_master_debug_lubuntu.sh
+```
+
+Debug-запуск Student на RedOS:
+
+```bash
+bash scripts/run_student_debug_redos.sh
+```
+
+Portable-сборка Master на Lubuntu:
+
+```bash
+bash scripts/build_master_lubuntu.sh
+```
+
+Результат:
+
+```text
+build/linux/x64/release/bundle/RemoteClassMaster
+```
+
+Portable-сборка Student на RedOS:
+
+```bash
+bash scripts/build_student_redos.sh
+```
+
+Результат:
+
+```text
+build/linux/x64/release/bundle/RemoteClassStudent
+```
+
+Сборка `.deb`-пакета для Lubuntu Master:
+
+```bash
+bash scripts/package_master_lubuntu_deb.sh
+```
+
+Результат:
+
+```text
+dist/remoteclass-master-lubuntu_0.1.0_amd64.deb
+```
+
+Установка на Lubuntu:
+
+```bash
+sudo apt install ./dist/remoteclass-master-lubuntu_0.1.0_amd64.deb
+```
+
+Сборка `.rpm`-пакета для RedOS Student:
+
+```bash
+bash scripts/package_student_redos_rpm.sh
+```
+
+Результат:
+
+```text
+dist/remoteclass-student-redos-0.1.0-1.x86_64.rpm
+```
+
+Установка на RedOS:
+
+```bash
+sudo dnf install ./dist/remoteclass-student-redos-0.1.0-1.x86_64.rpm
+```
+
+Student-пакет для RedOS добавляет ярлык приложения и autostart-файл
+`/etc/xdg/autostart/remoteclass-student.desktop`, чтобы Student Service
+запускался при входе пользователя в графическую сессию.
+
+Внутри Linux CMake используется та же переменная окружения `REMOTE_CLASS_APP`:
+
+- `master` -> `RemoteClassMaster`;
+- `student` -> `RemoteClassStudent`;
+- без переменной -> `RemoteClassDev`.
+
 ## Сборка и установка на компьютеры
 
 ### Быстрая сборка (Portable)
@@ -336,6 +425,8 @@ powershell -ExecutionPolicy Bypass -File scripts/build_master_windows.ps1
 - Установленный Flutter SDK с поддержкой desktop.
 - Visual Studio Build Tools с workload `Desktop development with C++`.
 - Для установщиков: установленный .NET SDK 9.
+- Для Lubuntu-сборки: `clang`, `cmake`, `ninja-build`, `pkg-config`, `libgtk-3-dev`, `dpkg-dev`.
+- Для RedOS-сборки: `clang`, `cmake`, `ninja-build`, `pkgconfig`, `gtk3-devel`, `rpm-build`.
 
 Проверить окружение:
 

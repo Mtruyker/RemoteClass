@@ -6,18 +6,14 @@ import 'package:path/path.dart' as p;
 
 import '../core/models/message.dart';
 
-typedef FileTransferProgressCallback = void Function(
-    String fileName, int transferredBytes, int totalBytes);
-typedef FileTransferCompleteCallback = void Function(
-    String fileName, String savedPath);
+typedef FileTransferProgressCallback =
+    void Function(String fileName, int transferredBytes, int totalBytes);
+typedef FileTransferCompleteCallback =
+    void Function(String fileName, String savedPath);
 typedef FileTransferErrorCallback = void Function(String error);
 
 class FileTransferService {
-  FileTransferService({
-    this.onProgress,
-    this.onComplete,
-    this.onError,
-  });
+  FileTransferService({this.onProgress, this.onComplete, this.onError});
 
   final FileTransferProgressCallback? onProgress;
   final FileTransferCompleteCallback? onComplete;
@@ -110,13 +106,7 @@ class FileTransferService {
       raf.writeFromSync(data);
       raf.closeSync();
 
-      final progress =
-          ((chunkIndex + 1) / totalChunks * 100).round();
-      onProgress?.call(
-        fileName,
-        chunkIndex + 1,
-        totalChunks,
-      );
+      onProgress?.call(fileName, chunkIndex + 1, totalChunks);
     } catch (e) {
       onError?.call('Failed to write chunk: $e');
     }
