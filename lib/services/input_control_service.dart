@@ -6,6 +6,24 @@ import 'package:win32/win32.dart';
 
 class InputControlService {
   bool get isSupported => Platform.isWindows;
+  bool _isLocalInputBlocked = false;
+
+  bool get isLocalInputBlocked => _isLocalInputBlocked;
+
+  bool blockLocalInput() {
+    if (!isSupported) return false;
+    if (_isLocalInputBlocked) return true;
+
+    final result = BlockInput(TRUE);
+    _isLocalInputBlocked = result != FALSE;
+    return _isLocalInputBlocked;
+  }
+
+  void unblockLocalInput() {
+    if (!isSupported || !_isLocalInputBlocked) return;
+    BlockInput(FALSE);
+    _isLocalInputBlocked = false;
+  }
 
   void handleMouseEvent(Map<String, dynamic> payload) {
     if (!isSupported) return;

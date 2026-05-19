@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("RemoteClassStudentSetup")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Release")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+680f7e2c664e7dab5eb66abf0db2d110c9a283f2")]
 [assembly: System.Reflection.AssemblyProductAttribute("RemoteClassStudentSetup")]
 [assembly: System.Reflection.AssemblyTitleAttribute("RemoteClassStudentSetup")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

@@ -80,15 +80,19 @@ class FileTransferService {
   }
 
   void handleFileTransferStart(RemoteMessage message) {
-    final fileName = message.payload['fileName'] as String? ?? 'unknown';
+    final rawFileName = message.payload['fileName'] as String? ?? 'unknown';
+    final fileName = p.basename(rawFileName);
     final totalBytes = message.payload['totalBytes'] as int? ?? 0;
 
     final downloadsDir = Directory.systemTemp;
     final savedPath = p.join(downloadsDir.path, 'remote_class_downloads');
     Directory(savedPath).createSync(recursive: true);
     _currentDownloadPath = p.join(savedPath, fileName);
+    final outputFile = File(_currentDownloadPath!);
+    if (outputFile.existsSync()) {
+      outputFile.deleteSync();
+    }
 
-    // Pre-allocate / prepare
     onProgress?.call(fileName, 0, totalBytes);
   }
 

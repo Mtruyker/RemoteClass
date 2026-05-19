@@ -1,2 +1,0 @@
-C:\Users\Professional\Documents\tester1\dist\student_installer\RemoteClassStudentSetup.pdb
-C:\Users\Professional\Documents\tester1\dist\student_installer\RemoteClassStudentSetup.exe

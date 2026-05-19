@@ -6,6 +6,7 @@ import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/models/device.dart';
+import '../../services/master_settings_store.dart';
 import 'cubit/teacher_cubit.dart';
 import 'remote_control_screen.dart';
 import 'widgets/computer_tree_panel.dart';
@@ -24,6 +25,12 @@ class TeacherDashboardScreen extends StatelessWidget {
           previous.isDemonstrationActive != current.isDemonstrationActive ||
           previous.statusMessage != current.statusMessage ||
           previous.streamQuality != current.streamQuality ||
+          previous.streamMaxWidth != current.streamMaxWidth ||
+          previous.streamJpegQuality != current.streamJpegQuality ||
+          previous.streamIntervalMs != current.streamIntervalMs ||
+          previous.serverPort != current.serverPort ||
+          previous.screenshotsDirectory != current.screenshotsDirectory ||
+          previous.autoStartServer != current.autoStartServer ||
           previous.sessionPin != current.sessionPin ||
           previous.classKey != current.classKey ||
           previous.currentView != current.currentView ||
@@ -47,22 +54,14 @@ class TeacherDashboardScreen extends StatelessWidget {
                 child: Row(
                   children: [
                     if (state.isLeftPanelVisible)
-                      SizedBox(
-                        width: 220,
-                        child: const ComputerTreePanel(),
-                      ),
+                      SizedBox(width: 220, child: const ComputerTreePanel()),
                     if (state.isLeftPanelVisible)
                       const VerticalDivider(width: 1),
-                    Expanded(
-                      child: _CenterContent(state: state),
-                    ),
+                    Expanded(child: _CenterContent(state: state)),
                     if (state.isRightPanelVisible)
                       const VerticalDivider(width: 1),
                     if (state.isRightPanelVisible)
-                      const SizedBox(
-                        width: 180,
-                        child: ScreenshotsPanel(),
-                      ),
+                      const SizedBox(width: 180, child: ScreenshotsPanel()),
                   ],
                 ),
               ),
@@ -87,6 +86,11 @@ class _TopBar extends StatelessWidget {
       child: Row(
         children: [
           IconButton(
+            icon: const Icon(Icons.settings),
+            tooltip: 'Настройки Master',
+            onPressed: () => _showMasterSettingsDialog(context, state),
+          ),
+          IconButton(
             icon: Icon(
               state.isLeftPanelVisible
                   ? Icons.chevron_left
@@ -95,14 +99,13 @@ class _TopBar extends StatelessWidget {
             tooltip: state.isLeftPanelVisible
                 ? 'Скрыть панель компьютеров'
                 : 'Показать панель компьютеров',
-            onPressed: () =>
-                context.read<TeacherCubit>().toggleLeftPanel(),
+            onPressed: () => context.read<TeacherCubit>().toggleLeftPanel(),
           ),
           Text(
             'RemoteClass Master',
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
+            style: Theme.of(
+              context,
+            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
           ),
           const Spacer(),
           IconButton(
@@ -114,8 +117,7 @@ class _TopBar extends StatelessWidget {
             tooltip: state.isRightPanelVisible
                 ? 'Скрыть снимки экранов'
                 : 'Показать снимки экранов',
-            onPressed: () =>
-                context.read<TeacherCubit>().toggleRightPanel(),
+            onPressed: () => context.read<TeacherCubit>().toggleRightPanel(),
           ),
           const SizedBox(width: 8),
           Padding(
@@ -124,17 +126,141 @@ class _TopBar extends StatelessWidget {
                 ? FilledButton.tonalIcon(
                     icon: const Icon(Icons.stop, size: 18),
                     label: const Text('Остановить службу'),
-                    onPressed: () =>
-                        context.read<TeacherCubit>().stopServer(),
+                    onPressed: () => context.read<TeacherCubit>().stopServer(),
                   )
                 : FilledButton.icon(
                     icon: const Icon(Icons.play_arrow, size: 18),
                     label: const Text('Запустить службу'),
-                    onPressed: () =>
-                        context.read<TeacherCubit>().startServer(),
+                    onPressed: () => context.read<TeacherCubit>().startServer(),
                   ),
           ),
         ],
+      ),
+    );
+  }
+
+  void _showMasterSettingsDialog(BuildContext context, TeacherState state) {
+    final portController = TextEditingController(text: '${state.serverPort}');
+    final widthController = TextEditingController(
+      text: '${state.streamMaxWidth}',
+    );
+    final jpegController = TextEditingController(
+      text: '${state.streamJpegQuality}',
+    );
+    final intervalController = TextEditingController(
+      text: '${state.streamIntervalMs}',
+    );
+    final screenshotsController = TextEditingController(
+      text: state.screenshotsDirectory,
+    );
+    var autoStart = state.autoStartServer;
+
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('Настройки Master'),
+          content: SizedBox(
+            width: 460,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextField(
+                    controller: portController,
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(
+                      labelText: 'Порт сервера',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: widthController,
+                          keyboardType: TextInputType.number,
+                          decoration: const InputDecoration(
+                            labelText: 'Ширина стрима',
+                            border: OutlineInputBorder(),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: TextField(
+                          controller: jpegController,
+                          keyboardType: TextInputType.number,
+                          decoration: const InputDecoration(
+                            labelText: 'JPEG',
+                            border: OutlineInputBorder(),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: intervalController,
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(
+                      labelText: 'Интервал кадров, мс',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: screenshotsController,
+                    decoration: const InputDecoration(
+                      labelText: 'Папка скриншотов',
+                      hintText: r'C:\Users\...\Pictures\RemoteClass',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Запускать сервер автоматически'),
+                    value: autoStart,
+                    onChanged: (value) =>
+                        setDialogState(() => autoStart = value),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Отмена'),
+            ),
+            FilledButton(
+              onPressed: () {
+                final settings = MasterSettings(
+                  serverPort:
+                      int.tryParse(portController.text.trim()) ??
+                      state.serverPort,
+                  streamQualityLabel: 'Custom',
+                  streamMaxWidth:
+                      int.tryParse(widthController.text.trim()) ??
+                      state.streamMaxWidth,
+                  streamJpegQuality:
+                      int.tryParse(jpegController.text.trim()) ??
+                      state.streamJpegQuality,
+                  streamIntervalMs:
+                      int.tryParse(intervalController.text.trim()) ??
+                      state.streamIntervalMs,
+                  screenshotsDirectory: screenshotsController.text.trim(),
+                  autoStartServer: autoStart,
+                );
+                context.read<TeacherCubit>().updateSettings(settings);
+                Navigator.pop(dialogContext);
+              },
+              child: const Text('Сохранить'),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -164,8 +290,7 @@ class _AccessBanner extends StatelessWidget {
           Icon(Icons.password, color: colorScheme.onPrimaryContainer, size: 20),
           _AccessLabel(label: 'PIN:', value: pin!),
           const SizedBox(width: 16),
-          Icon(Icons.vpn_key,
-              color: colorScheme.onPrimaryContainer, size: 20),
+          Icon(Icons.vpn_key, color: colorScheme.onPrimaryContainer, size: 20),
           _AccessLabel(
             label: 'Ключ:',
             value: classKey.isEmpty ? '...' : classKey,
@@ -252,7 +377,10 @@ class _AccessLabel extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(label, style: TextStyle(color: color, fontWeight: FontWeight.w600)),
+        Text(
+          label,
+          style: TextStyle(color: color, fontWeight: FontWeight.w600),
+        ),
         const SizedBox(width: 6),
         SelectableText(
           value,
@@ -289,6 +417,15 @@ class _VeyonToolbar extends StatelessWidget {
             children: [
               _ViewToggle(state: state, cubit: cubit),
               const SizedBox(width: 8),
+              _ToolbarButton(
+                icon: Icons.block,
+                label: 'Apps',
+                enabled: selected != null,
+                onPressed: selected == null
+                    ? null
+                    : () =>
+                          _showRestrictAppsDialog(context, cubit, selected.id),
+              ),
               const _ToolbarDivider(),
               _ToolbarButton(
                 icon: state.isDemonstrationActive
@@ -398,8 +535,7 @@ class _VeyonToolbar extends StatelessWidget {
     );
   }
 
-  void _showBroadcastMessageDialog(
-      BuildContext context, TeacherCubit cubit) {
+  void _showBroadcastMessageDialog(BuildContext context, TeacherCubit cubit) {
     final controller = TextEditingController();
     showDialog<void>(
       context: context,
@@ -436,7 +572,10 @@ class _VeyonToolbar extends StatelessWidget {
   }
 
   void _showTextInputDialog(
-      BuildContext context, TeacherCubit cubit, String deviceId) {
+    BuildContext context,
+    TeacherCubit cubit,
+    String deviceId,
+  ) {
     final controller = TextEditingController();
     showDialog<void>(
       context: context,
@@ -472,7 +611,10 @@ class _VeyonToolbar extends StatelessWidget {
   }
 
   void _showShortcutsDialog(
-      BuildContext context, TeacherCubit cubit, String deviceId) {
+    BuildContext context,
+    TeacherCubit cubit,
+    String deviceId,
+  ) {
     final shortcuts = [
       ('Ctrl+Alt+Del', 'ctrl_alt_del'),
       ('Ctrl+C', 'ctrl_c'),
@@ -519,9 +661,43 @@ class _VeyonToolbar extends StatelessWidget {
       context: context,
       builder: (_) => AlertDialog(
         title: const Text('Управление питанием'),
-        content: const Text('Удалённое управление питанием клиентских машин.\n\n'
-            'Требуется поддержка Wake-on-LAN или административный доступ.'),
+        content: const Text(
+          'Удалённое управление питанием клиентских машин.\n\n'
+          'Требуется поддержка Wake-on-LAN или административный доступ.',
+        ),
         actions: [
+          TextButton.icon(
+            icon: const Icon(Icons.lock),
+            label: const Text('Lock OS'),
+            onPressed: () {
+              cubit.sendPowerControl('lock');
+              Navigator.pop(context);
+            },
+          ),
+          TextButton.icon(
+            icon: const Icon(Icons.logout),
+            label: const Text('Log off'),
+            onPressed: () {
+              cubit.sendPowerControl('logoff');
+              Navigator.pop(context);
+            },
+          ),
+          TextButton.icon(
+            icon: const Icon(Icons.restart_alt),
+            label: const Text('Restart'),
+            onPressed: () {
+              cubit.sendPowerControl('restart');
+              Navigator.pop(context);
+            },
+          ),
+          FilledButton.icon(
+            icon: const Icon(Icons.power_settings_new),
+            label: const Text('Shutdown'),
+            onPressed: () {
+              cubit.sendPowerControl('shutdown');
+              Navigator.pop(context);
+            },
+          ),
           TextButton(
             onPressed: () => Navigator.pop(context),
             child: const Text('Закрыть'),
@@ -569,6 +745,59 @@ class _VeyonToolbar extends StatelessWidget {
     );
   }
 
+  void _showRestrictAppsDialog(
+    BuildContext context,
+    TeacherCubit cubit,
+    String deviceId,
+  ) {
+    final controller = TextEditingController();
+    showDialog<void>(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: const Text('App restrictions'),
+        content: SizedBox(
+          width: 360,
+          child: TextField(
+            controller: controller,
+            autofocus: true,
+            minLines: 3,
+            maxLines: 6,
+            decoration: const InputDecoration(
+              labelText: 'Blocked apps',
+              hintText: 'chrome.exe, steam.exe, game.exe',
+              border: OutlineInputBorder(),
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () {
+              cubit.restrictApps(deviceId, const []);
+              Navigator.pop(context);
+            },
+            child: const Text('Clear'),
+          ),
+          FilledButton(
+            onPressed: () {
+              final apps = controller.text
+                  .split(RegExp(r'[,;\n]'))
+                  .map((value) => value.trim())
+                  .where((value) => value.isNotEmpty)
+                  .toList();
+              cubit.restrictApps(deviceId, apps);
+              Navigator.pop(context);
+            },
+            child: const Text('Apply'),
+          ),
+        ],
+      ),
+    );
+  }
+
   void _showFileTransferDialog(BuildContext context) {
     showDialog<void>(
       context: context,
@@ -604,9 +833,7 @@ class _FileTransferDialogState extends State<_FileTransferDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Выберите файл для передачи на компьютеры учеников.',
-            ),
+            const Text('Выберите файл для передачи на компьютеры учеников.'),
             const SizedBox(height: 16),
             OutlinedButton.icon(
               icon: const Icon(Icons.folder_open),
@@ -662,9 +889,9 @@ class _FileTransferDialogState extends State<_FileTransferDialog> {
       }
     } catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Не удалось выбрать файл: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Не удалось выбрать файл: $e')));
       }
     }
   }
@@ -690,10 +917,12 @@ class _FileTransferDialogState extends State<_FileTransferDialog> {
         'if (\$result -eq [System.Windows.Forms.DialogResult]::OK) {\n'
         '    Write-Output \$dialog.FileName\n'
         '}\n';
-    final result = await Process.run(
-      'powershell',
-      ['-ExecutionPolicy', 'Bypass', '-Command', script],
-    );
+    final result = await Process.run('powershell', [
+      '-ExecutionPolicy',
+      'Bypass',
+      '-Command',
+      script,
+    ]);
     final output = result.stdout.toString().trim();
     return output.isEmpty ? null : output;
   }
@@ -744,10 +973,7 @@ class _QualityMenu extends StatelessWidget {
   final String currentQuality;
   final ValueChanged<StreamQualityPreset> onSelected;
 
-  const _QualityMenu({
-    required this.currentQuality,
-    required this.onSelected,
-  });
+  const _QualityMenu({required this.currentQuality, required this.onSelected});
 
   @override
   Widget build(BuildContext context) {
@@ -914,9 +1140,7 @@ class _CenterContent extends StatelessWidget {
       case TeacherView.remoteControl:
         final selected = state.selectedDevice;
         if (selected == null) {
-          return const Center(
-            child: Text('Выберите компьютер для просмотра'),
-          );
+          return const Center(child: Text('Выберите компьютер для просмотра'));
         }
         return _RemoteViewContent(device: selected);
       case TeacherView.monitoring:
@@ -975,9 +1199,7 @@ class _RemoteViewContent extends StatelessWidget {
           child: Container(
             color: Colors.black,
             padding: const EdgeInsets.all(16),
-            child: Center(
-              child: _LiveScreenView(deviceId: device.id),
-            ),
+            child: Center(child: _LiveScreenView(deviceId: device.id)),
           ),
         ),
       ],
@@ -1050,8 +1272,11 @@ class _LiveScreenView extends StatelessWidget {
           return const Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.desktop_windows_outlined,
-                  size: 96, color: Colors.white30),
+              Icon(
+                Icons.desktop_windows_outlined,
+                size: 96,
+                color: Colors.white30,
+              ),
               SizedBox(height: 16),
               Text(
                 'Ожидание первого кадра экрана...',
@@ -1066,8 +1291,7 @@ class _LiveScreenView extends StatelessWidget {
           maxScale: 4,
           child: RTCVideoView(
             renderer,
-            objectFit:
-                RTCVideoViewObjectFit.RTCVideoViewObjectFitContain,
+            objectFit: RTCVideoViewObjectFit.RTCVideoViewObjectFitContain,
           ),
         );
       },
@@ -1162,13 +1386,13 @@ class _ComputerTile extends StatelessWidget {
                         color: !device.isOnline
                             ? Colors.grey
                             : device.isLocked
-                                ? Colors.orange
-                                : Colors.green,
+                            ? Colors.orange
+                            : Colors.green,
                         label: !device.isOnline
                             ? 'Offline'
                             : device.isLocked
-                                ? 'Locked'
-                                : 'Online',
+                            ? 'Locked'
+                            : 'Online',
                       ),
                     ),
                     if (device.isLocked)
@@ -1197,16 +1421,17 @@ class _ComputerTile extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                              fontWeight: FontWeight.w600, fontSize: 12),
+                            fontWeight: FontWeight.w600,
+                            fontSize: 12,
+                          ),
                         ),
                         Text(
                           '${device.ipAddress}:${device.port}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context)
-                              .textTheme
-                              .bodySmall
-                              ?.copyWith(fontSize: 10),
+                          style: Theme.of(
+                            context,
+                          ).textTheme.bodySmall?.copyWith(fontSize: 10),
                         ),
                       ],
                     ),

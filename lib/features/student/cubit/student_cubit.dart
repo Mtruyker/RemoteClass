@@ -11,6 +11,7 @@ import '../../../core/models/session.dart';
 import '../../../services/autostart_service.dart';
 import '../../../services/class_key_store.dart';
 import '../../../services/discovery_service.dart';
+import '../../../services/file_transfer_service.dart';
 import '../../../services/input_control_service.dart';
 import '../../../services/key_auth_service.dart';
 import '../../../services/network_service.dart';
@@ -34,8 +35,9 @@ class StudentCubit extends Cubit<StudentState> {
     ClassKeyStore? classKeyStore,
     PinStore? pinStore,
     KeyAuthService? keyAuthService,
+    FileTransferService? fileTransferService,
     SystemTrayService Function(SystemTrayServiceCallbacks)?
-        systemTrayServiceFactory,
+    systemTrayServiceFactory,
     void Function()? onShowWindow,
     void Function()? onExitRequested,
   }) : _networkService = networkService ?? NetworkService(),
@@ -46,6 +48,13 @@ class StudentCubit extends Cubit<StudentState> {
        _pinStore = pinStore ?? const PinStore(role: 'student'),
        _keyAuthService =
            keyAuthService ?? const KeyAuthService(role: 'student'),
+       _fileTransferService =
+           fileTransferService ??
+           FileTransferService(
+             onProgress: null,
+             onComplete: null,
+             onError: null,
+           ),
        _studentId = const Uuid().v4(),
        _onShowWindow = onShowWindow,
        _onExitRequested = onExitRequested,
@@ -64,10 +73,11 @@ class StudentCubit extends Cubit<StudentState> {
   final ClassKeyStore _classKeyStore;
   final PinStore _pinStore;
   final KeyAuthService _keyAuthService;
+  final FileTransferService _fileTransferService;
   final String _studentId;
   SystemTrayService? _systemTrayService;
   final SystemTrayService Function(SystemTrayServiceCallbacks)?
-      _systemTrayServiceFactory;
+  _systemTrayServiceFactory;
   final void Function()? _onShowWindow;
   final void Function()? _onExitRequested;
   StreamSubscription<NetworkMessage>? _messageSubscription;
@@ -77,9 +87,11 @@ class StudentCubit extends Cubit<StudentState> {
   Timer? _teacherTimeoutTimer;
   Timer? _reconnectTimer;
   Timer? _autoDiscoveryTimer;
+  Timer? _appRestrictionTimer;
   DateTime? _lastTeacherSeen;
   DateTime? _lastLocalInputWarningAt;
   _TeacherConnection? _lastConnection;
+  List<String> _restrictedApps = const [];
   bool _shouldReconnect = false;
   bool _disconnectExpected = false;
   bool _remoteInputEnabled = true;
@@ -292,6 +304,7 @@ class StudentCubit extends Cubit<StudentState> {
 
   void onDisconnected() {
     _stopConnectionWatchers();
+    _inputControlService.unblockLocalInput();
     emit(_disconnectedState());
     updateTrayState();
   }
@@ -305,11 +318,20 @@ class StudentCubit extends Cubit<StudentState> {
   }
 
   void onScreenLocked() {
-    emit(state.copyWith(isScreenLocked: true));
+    final inputBlocked = _inputControlService.blockLocalInput();
+    emit(
+      state.copyWith(
+        isScreenLocked: true,
+        statusMessage: inputBlocked
+            ? 'Р­РєСЂР°РЅ Рё Р»РѕРєР°Р»СЊРЅС‹Р№ РІРІРѕРґ Р·Р°Р±Р»РѕРєРёСЂРѕРІР°РЅС‹'
+            : 'Р­РєСЂР°РЅ Р·Р°Р±Р»РѕРєРёСЂРѕРІР°РЅ. Р—Р°РїСѓСЃС‚РёС‚Рµ Student РѕС‚ РёРјРµРЅРё Р°РґРјРёРЅРёСЃС‚СЂР°С‚РѕСЂР°, С‡С‚РѕР±С‹ Р±Р»РѕРєРёСЂРѕРІР°С‚СЊ РІРІРѕРґ.',
+      ),
+    );
     updateTrayState();
   }
 
   void onScreenUnlocked() {
+    _inputControlService.unblockLocalInput();
     emit(state.copyWith(isScreenLocked: false));
     updateTrayState();
   }
@@ -325,6 +347,10 @@ class StudentCubit extends Cubit<StudentState> {
     _disconnectExpected = true;
     _remoteInputEnabled = true;
     _lastConnection = null;
+    _restrictedApps = const [];
+    _appRestrictionTimer?.cancel();
+    _appRestrictionTimer = null;
+    _inputControlService.unblockLocalInput();
     _stopReconnectTimer();
     _stopConnectionWatchers();
     _messageSubscription?.cancel();
@@ -679,7 +705,10 @@ class StudentCubit extends Cubit<StudentState> {
         onScreenUnlocked();
       case MessageType.textMessage:
         emit(
-          state.copyWith(lastMessage: message.payload['text'] as String? ?? ''),
+          state.copyWith(
+            lastMessage: message.payload['text'] as String? ?? '',
+            lastMessageSequence: state.lastMessageSequence + 1,
+          ),
         );
       case MessageType.mouseEvent:
         _handleMouseEvent(message);
@@ -687,6 +716,16 @@ class StudentCubit extends Cubit<StudentState> {
         _handleKeyboardEvent(message);
       case MessageType.shortcut:
         _handleShortcut(message);
+      case MessageType.runProgram:
+        unawaited(_handleRunProgram(message));
+      case MessageType.fileTransfer:
+        _handleFileTransferStart(message);
+      case MessageType.fileTransferData:
+        _handleFileTransferData(message);
+      case MessageType.restrictApps:
+        _handleRestrictApps(message);
+      case MessageType.powerControl:
+        unawaited(_handlePowerControl(message));
       case MessageType.streamSettings:
         _handleStreamSettings(message);
       case MessageType.webrtcSignaling:
@@ -884,6 +923,168 @@ class StudentCubit extends Cubit<StudentState> {
     );
   }
 
+  Future<void> _handleRunProgram(RemoteMessage message) async {
+    final path = (message.payload['path'] as String?)?.trim() ?? '';
+    if (path.isEmpty) return;
+
+    try {
+      if (Platform.isWindows) {
+        await Process.start('cmd', ['/c', 'start', '', path]);
+      } else if (Platform.isMacOS) {
+        await Process.start('open', [path]);
+      } else {
+        await Process.start('xdg-open', [path]);
+      }
+
+      if (isClosed) return;
+      emit(state.copyWith(statusMessage: 'Команда запуска выполнена: $path'));
+    } catch (error) {
+      if (isClosed) return;
+      emit(
+        state.copyWith(statusMessage: 'Не удалось запустить "$path": $error'),
+      );
+    }
+  }
+
+  void _handleFileTransferStart(RemoteMessage message) {
+    _fileTransferService.handleFileTransferStart(message);
+    final fileName = message.payload['fileName'] as String? ?? 'file';
+    final totalBytes = message.payload['totalBytes'];
+    emit(
+      state.copyWith(
+        statusMessage:
+            'Получение файла "$fileName"'
+            '${totalBytes is int ? ' ($totalBytes байт)' : ''}...',
+      ),
+    );
+  }
+
+  void _handleFileTransferData(RemoteMessage message) {
+    _fileTransferService.handleFileTransferData(message);
+
+    final fileName = message.payload['fileName'] as String? ?? 'file';
+    final chunkIndex = message.payload['chunkIndex'] as int? ?? 0;
+    final totalChunks = message.payload['totalChunks'] as int? ?? 1;
+    final receivedChunks = chunkIndex + 1;
+
+    if (receivedChunks >= totalChunks) {
+      _fileTransferService.handleFileTransferComplete();
+      emit(state.copyWith(statusMessage: 'Файл "$fileName" получен'));
+      return;
+    }
+
+    emit(
+      state.copyWith(
+        statusMessage: 'Получение "$fileName": $receivedChunks/$totalChunks',
+      ),
+    );
+  }
+
+  void _handleRestrictApps(RemoteMessage message) {
+    final apps = message.payload['apps'];
+    final normalized = apps is List
+        ? apps
+              .whereType<String>()
+              .map((app) => app.trim())
+              .where((app) => app.isNotEmpty)
+              .toSet()
+              .toList()
+        : <String>[];
+
+    _restrictedApps = normalized;
+    _appRestrictionTimer?.cancel();
+
+    if (_restrictedApps.isEmpty) {
+      emit(state.copyWith(statusMessage: 'Ограничения приложений сняты'));
+      return;
+    }
+
+    unawaited(_enforceAppRestrictions());
+    _appRestrictionTimer = Timer.periodic(
+      const Duration(seconds: 2),
+      (_) => unawaited(_enforceAppRestrictions()),
+    );
+    emit(
+      state.copyWith(
+        statusMessage: 'Ограничены приложения: ${_restrictedApps.join(', ')}',
+      ),
+    );
+  }
+
+  Future<void> _enforceAppRestrictions() async {
+    final apps = List<String>.from(_restrictedApps);
+    if (apps.isEmpty) return;
+
+    for (final app in apps) {
+      try {
+        if (Platform.isWindows) {
+          final executable = app.toLowerCase().endsWith('.exe')
+              ? app
+              : '$app.exe';
+          await Process.run('taskkill', ['/IM', executable, '/F']);
+        } else {
+          await Process.run('pkill', ['-f', app]);
+        }
+      } catch (_) {
+        // The process may not be running; keep enforcing the rest.
+      }
+    }
+  }
+
+  Future<void> _handlePowerControl(RemoteMessage message) async {
+    final action = (message.payload['action'] as String?)?.trim() ?? '';
+    if (action.isEmpty) return;
+
+    try {
+      switch (action) {
+        case 'shutdown':
+          await _runPowerCommand(
+            windows: ['shutdown', '/s', '/t', '0'],
+            unix: ['systemctl', 'poweroff'],
+          );
+        case 'restart':
+          await _runPowerCommand(
+            windows: ['shutdown', '/r', '/t', '0'],
+            unix: ['systemctl', 'reboot'],
+          );
+        case 'logoff':
+          if (Platform.isWindows) {
+            await Process.start('shutdown', ['/l']);
+          } else {
+            final user = Platform.environment['USER'];
+            if (user != null && user.isNotEmpty) {
+              await Process.start('loginctl', ['terminate-user', user]);
+            }
+          }
+        case 'lock':
+          if (Platform.isWindows) {
+            await Process.start('rundll32.exe', ['user32.dll,LockWorkStation']);
+          }
+        default:
+          return;
+      }
+
+      if (isClosed) return;
+      emit(state.copyWith(statusMessage: 'Команда питания выполнена: $action'));
+    } catch (error) {
+      if (isClosed) return;
+      emit(
+        state.copyWith(
+          statusMessage:
+              'Не удалось выполнить команду питания "$action": $error',
+        ),
+      );
+    }
+  }
+
+  Future<void> _runPowerCommand({
+    required List<String> windows,
+    required List<String> unix,
+  }) async {
+    final command = Platform.isWindows ? windows : unix;
+    await Process.start(command.first, command.skip(1).toList());
+  }
+
   RemoteMessage _createMessage(
     MessageType type, {
     String? targetId,
@@ -944,9 +1145,12 @@ class StudentCubit extends Cubit<StudentState> {
 
   @override
   Future<void> close() {
+    _inputControlService.unblockLocalInput();
     disconnect();
     _autoDiscoveryTimer?.cancel();
     _autoDiscoveryTimer = null;
+    _appRestrictionTimer?.cancel();
+    _appRestrictionTimer = null;
     _systemTrayService?.dispose();
     _systemTrayService = null;
     _networkService.dispose();

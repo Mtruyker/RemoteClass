@@ -10,6 +10,13 @@ class TeacherState extends Equatable {
   final String? statusMessage;
   final Map<String, Uint8List> screenFrames;
   final String streamQuality;
+  final int streamMaxWidth;
+  final int streamJpegQuality;
+  final int streamIntervalMs;
+  final int serverPort;
+  final String screenshotsDirectory;
+  final bool autoStartServer;
+  final bool isSettingsLoaded;
   final String? sessionPin;
   final String classKey;
   final List<DeviceGroup> groups;
@@ -27,6 +34,13 @@ class TeacherState extends Equatable {
     this.statusMessage,
     this.screenFrames = const {},
     this.streamQuality = 'Balanced',
+    this.streamMaxWidth = 800,
+    this.streamJpegQuality = 45,
+    this.streamIntervalMs = 500,
+    this.serverPort = AppConstants.defaultServerPort,
+    this.screenshotsDirectory = '',
+    this.autoStartServer = false,
+    this.isSettingsLoaded = false,
     this.sessionPin,
     this.classKey = '',
     this.groups = const [],
@@ -45,6 +59,13 @@ class TeacherState extends Equatable {
     String? statusMessage,
     Map<String, Uint8List>? screenFrames,
     String? streamQuality,
+    int? streamMaxWidth,
+    int? streamJpegQuality,
+    int? streamIntervalMs,
+    int? serverPort,
+    String? screenshotsDirectory,
+    bool? autoStartServer,
+    bool? isSettingsLoaded,
     String? sessionPin,
     String? classKey,
     List<DeviceGroup>? groups,
@@ -63,6 +84,13 @@ class TeacherState extends Equatable {
       statusMessage: statusMessage ?? this.statusMessage,
       screenFrames: screenFrames ?? this.screenFrames,
       streamQuality: streamQuality ?? this.streamQuality,
+      streamMaxWidth: streamMaxWidth ?? this.streamMaxWidth,
+      streamJpegQuality: streamJpegQuality ?? this.streamJpegQuality,
+      streamIntervalMs: streamIntervalMs ?? this.streamIntervalMs,
+      serverPort: serverPort ?? this.serverPort,
+      screenshotsDirectory: screenshotsDirectory ?? this.screenshotsDirectory,
+      autoStartServer: autoStartServer ?? this.autoStartServer,
+      isSettingsLoaded: isSettingsLoaded ?? this.isSettingsLoaded,
       sessionPin: sessionPin ?? this.sessionPin,
       classKey: classKey ?? this.classKey,
       groups: groups ?? this.groups,
@@ -105,6 +133,13 @@ class TeacherState extends Equatable {
     statusMessage,
     screenFrames,
     streamQuality,
+    streamMaxWidth,
+    streamJpegQuality,
+    streamIntervalMs,
+    serverPort,
+    screenshotsDirectory,
+    autoStartServer,
+    isSettingsLoaded,
     sessionPin,
     classKey,
     groups,

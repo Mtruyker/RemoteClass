@@ -1,0 +1,2 @@
+C:\Users\kab\RemoteClass\dist\student_installer\setup_publish\RemoteClassStudentSetup.pdb
+C:\Users\kab\RemoteClass\dist\student_installer\setup_publish\RemoteClassStudentSetup.exe

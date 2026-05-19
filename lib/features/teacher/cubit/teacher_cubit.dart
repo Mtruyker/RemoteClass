@@ -6,6 +6,7 @@ import 'dart:convert';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart' hide MessageType;
+import 'package:path/path.dart' as p;
 import 'package:uuid/uuid.dart';
 
 import '../../../core/constants/app_constants.dart';
@@ -16,6 +17,7 @@ import '../../../services/class_key_store.dart';
 import '../../../services/discovery_service.dart';
 import '../../../services/file_transfer_service.dart';
 import '../../../services/key_auth_service.dart';
+import '../../../services/master_settings_store.dart';
 import '../../../services/network_service.dart';
 import '../../../services/pin_store.dart';
 import '../../../services/teacher_webrtc_service.dart';
@@ -32,11 +34,13 @@ class TeacherCubit extends Cubit<TeacherState> {
     ClassKeyStore? classKeyStore,
     PinStore? pinStore,
     KeyAuthService? keyAuthService,
+    MasterSettingsStore? settingsStore,
   }) : _networkService = networkService ?? NetworkService(),
        _discoveryService = discoveryService ?? DiscoveryService(),
        _classKeyStore = classKeyStore ?? const ClassKeyStore(role: 'master'),
        _pinStore = pinStore ?? const PinStore(role: 'master'),
        _keyAuthService = keyAuthService ?? const KeyAuthService(role: 'master'),
+       _settingsStore = settingsStore ?? const MasterSettingsStore(),
        _teacherId = const Uuid().v4(),
        super(const TeacherState()) {
     _fileTransferService = FileTransferService(
@@ -55,6 +59,7 @@ class TeacherCubit extends Cubit<TeacherState> {
         _sendToDevice(targetId, message);
       },
     );
+    unawaited(_loadSettings());
     _loadClassKey();
   }
 
@@ -63,6 +68,7 @@ class TeacherCubit extends Cubit<TeacherState> {
   final ClassKeyStore _classKeyStore;
   final PinStore _pinStore;
   final KeyAuthService _keyAuthService;
+  final MasterSettingsStore _settingsStore;
   late final FileTransferService _fileTransferService;
   final String _teacherId;
   late final TeacherWebRTCService _webRTCService;
@@ -79,11 +85,11 @@ class TeacherCubit extends Cubit<TeacherState> {
     try {
       final classKey = await _ensureClassKey();
       final sessionPin = await _pinStore.loadMasterPinOrCreate();
-      await _networkService.startServer(AppConstants.defaultServerPort);
+      await _networkService.startServer(state.serverPort);
       await _discoveryService.startTeacherResponder(
         teacherId: _teacherId,
         teacherName: Platform.localHostname,
-        serverPort: AppConstants.defaultServerPort,
+        serverPort: state.serverPort,
       );
       _messageSubscription = _networkService.messageStream.listen(_onMessage);
       _disconnectSubscription = _networkService.disconnectStream.listen(
@@ -104,6 +110,70 @@ class TeacherCubit extends Cubit<TeacherState> {
         state.copyWith(statusMessage: 'Не удалось запустить сервер: $error'),
       );
     }
+  }
+
+  Future<void> _loadSettings() async {
+    final settings = await _settingsStore.load();
+    if (isClosed) return;
+    emit(
+      state.copyWith(
+        serverPort: settings.serverPort,
+        streamQuality: settings.streamQualityLabel,
+        streamMaxWidth: settings.streamMaxWidth,
+        streamJpegQuality: settings.streamJpegQuality,
+        streamIntervalMs: settings.streamIntervalMs,
+        screenshotsDirectory: settings.screenshotsDirectory,
+        autoStartServer: settings.autoStartServer,
+        isSettingsLoaded: true,
+      ),
+    );
+
+    if (settings.autoStartServer) {
+      unawaited(startServer());
+    }
+  }
+
+  Future<void> updateSettings(MasterSettings settings) async {
+    final sanitized = MasterSettings(
+      serverPort: settings.serverPort.clamp(1024, 65535),
+      streamQualityLabel: settings.streamQualityLabel.trim().isEmpty
+          ? 'Custom'
+          : settings.streamQualityLabel.trim(),
+      streamMaxWidth: settings.streamMaxWidth.clamp(320, 1920),
+      streamJpegQuality: settings.streamJpegQuality.clamp(10, 95),
+      streamIntervalMs: settings.streamIntervalMs.clamp(200, 5000),
+      screenshotsDirectory: settings.screenshotsDirectory.trim(),
+      autoStartServer: settings.autoStartServer,
+    );
+
+    await _settingsStore.save(sanitized);
+    if (isClosed) return;
+    emit(
+      state.copyWith(
+        serverPort: sanitized.serverPort,
+        streamQuality: sanitized.streamQualityLabel,
+        streamMaxWidth: sanitized.streamMaxWidth,
+        streamJpegQuality: sanitized.streamJpegQuality,
+        streamIntervalMs: sanitized.streamIntervalMs,
+        screenshotsDirectory: sanitized.screenshotsDirectory,
+        autoStartServer: sanitized.autoStartServer,
+        statusMessage: state.isServerRunning
+            ? 'Настройки сохранены. Новый порт применится после перезапуска сервера.'
+            : 'Настройки сохранены',
+      ),
+    );
+
+    _networkService.broadcast(
+      _createMessage(
+        MessageType.streamSettings,
+        payload: {
+          'label': sanitized.streamQualityLabel,
+          'maxWidth': sanitized.streamMaxWidth,
+          'jpegQuality': sanitized.streamJpegQuality,
+          'intervalMs': sanitized.streamIntervalMs,
+        },
+      ),
+    );
   }
 
   Future<void> updateClassKey(String value) async {
@@ -212,14 +282,16 @@ class TeacherCubit extends Cubit<TeacherState> {
   }
 
   void removeGroup(String groupId) {
-    final updatedGroups =
-        state.groups.where((g) => g.id != groupId).toList();
-    final updatedSelectedGroupId =
-        state.selectedGroupId == groupId ? null : state.selectedGroupId;
-    emit(state.copyWith(
-      groups: updatedGroups,
-      selectedGroupId: updatedSelectedGroupId,
-    ));
+    final updatedGroups = state.groups.where((g) => g.id != groupId).toList();
+    final updatedSelectedGroupId = state.selectedGroupId == groupId
+        ? null
+        : state.selectedGroupId;
+    emit(
+      state.copyWith(
+        groups: updatedGroups,
+        selectedGroupId: updatedSelectedGroupId,
+      ),
+    );
   }
 
   void renameGroup(String groupId, String newName) {
@@ -236,8 +308,10 @@ class TeacherCubit extends Cubit<TeacherState> {
     emit(
       state.copyWith(
         groups: state.groups
-            .map((g) =>
-                g.id == groupId ? g.copyWith(isExpanded: !g.isExpanded) : g)
+            .map(
+              (g) =>
+                  g.id == groupId ? g.copyWith(isExpanded: !g.isExpanded) : g,
+            )
             .toList(),
       ),
     );
@@ -283,13 +357,42 @@ class TeacherCubit extends Cubit<TeacherState> {
 
     final updated = [entry, ...state.screenshots].take(10).toList();
     emit(state.copyWith(screenshots: updated));
-    emit(state.copyWith(
-      statusMessage: 'Снимок экрана сохранён: ${selected.name}',
-    ));
+    unawaited(_saveScreenshotToDisk(entry));
+    emit(
+      state.copyWith(statusMessage: 'Снимок экрана сохранён: ${selected.name}'),
+    );
   }
 
   void clearScreenshots() {
     emit(state.copyWith(screenshots: []));
+  }
+
+  Future<void> _saveScreenshotToDisk(ScreenshotEntry entry) async {
+    final directoryPath = state.screenshotsDirectory.trim();
+    if (directoryPath.isEmpty) return;
+
+    try {
+      final directory = Directory(directoryPath);
+      await directory.create(recursive: true);
+      final timestamp = entry.timestamp
+          .toIso8601String()
+          .replaceAll(':', '-')
+          .replaceAll('.', '-');
+      final safeName = entry.deviceName.replaceAll(
+        RegExp(r'[\\/:*?"<>|]'),
+        '_',
+      );
+      final file = File(p.join(directory.path, '${safeName}_$timestamp.jpg'));
+      await file.writeAsBytes(entry.imageBytes);
+    } catch (error) {
+      if (!isClosed) {
+        emit(
+          state.copyWith(
+            statusMessage: 'Не удалось сохранить скриншот на диск: $error',
+          ),
+        );
+      }
+    }
   }
 
   void _assignNewDeviceToDefaultGroup(Device device) {
@@ -415,20 +518,19 @@ class TeacherCubit extends Cubit<TeacherState> {
         payload: {'shortcut': shortcut},
       ),
     );
-    emit(state.copyWith(statusMessage: 'Горячая клавиша отправлена: $shortcut'));
+    emit(
+      state.copyWith(statusMessage: 'Горячая клавиша отправлена: $shortcut'),
+    );
   }
 
   void runProgram(String programPath) {
     if (programPath.isEmpty) return;
     _networkService.broadcast(
-      _createMessage(
-        MessageType.runProgram,
-        payload: {'path': programPath},
-      ),
+      _createMessage(MessageType.runProgram, payload: {'path': programPath}),
     );
-    emit(state.copyWith(
-      statusMessage: 'Команда запуска отправлена: $programPath',
-    ));
+    emit(
+      state.copyWith(statusMessage: 'Команда запуска отправлена: $programPath'),
+    );
   }
 
   void sendFile(String filePath) {
@@ -437,10 +539,20 @@ class TeacherCubit extends Cubit<TeacherState> {
     });
   }
 
+  void sendPowerControl(String action) {
+    if (action.isEmpty) return;
+    _networkService.broadcast(
+      _createMessage(MessageType.powerControl, payload: {'action': action}),
+    );
+    emit(state.copyWith(statusMessage: 'Команда питания отправлена: $action'));
+  }
+
   void _onFileTransferComplete(String fileName, String savedPath) {
-    emit(state.copyWith(
-      statusMessage: 'Файл "$fileName" сохранён на учениках:\n$savedPath',
-    ));
+    emit(
+      state.copyWith(
+        statusMessage: 'Файл "$fileName" сохранён на учениках:\n$savedPath',
+      ),
+    );
   }
 
   void setStreamQuality(StreamQualityPreset preset) {
@@ -450,8 +562,24 @@ class TeacherCubit extends Cubit<TeacherState> {
     emit(
       state.copyWith(
         streamQuality: preset.label,
+        streamMaxWidth: preset.maxWidth,
+        streamJpegQuality: preset.jpegQuality,
+        streamIntervalMs: preset.intervalMs,
         statusMessage:
             'Качество трансляции: ${preset.label} (${preset.maxWidth}px, JPEG ${preset.jpegQuality})',
+      ),
+    );
+    unawaited(
+      _settingsStore.save(
+        MasterSettings(
+          serverPort: state.serverPort,
+          streamQualityLabel: preset.label,
+          streamMaxWidth: preset.maxWidth,
+          streamJpegQuality: preset.jpegQuality,
+          streamIntervalMs: preset.intervalMs,
+          screenshotsDirectory: state.screenshotsDirectory,
+          autoStartServer: state.autoStartServer,
+        ),
       ),
     );
   }
@@ -462,9 +590,11 @@ class TeacherCubit extends Cubit<TeacherState> {
     final chunkIndex = message.payload['chunkIndex'] as int?;
     final totalChunks = message.payload['totalChunks'] as int?;
     if (chunkIndex != null && totalChunks != null) {
-      emit(state.copyWith(
-        statusMessage: 'Передача "$fileName": ${chunkIndex + 1}/$totalChunks',
-      ));
+      emit(
+        state.copyWith(
+          statusMessage: 'Передача "$fileName": ${chunkIndex + 1}/$totalChunks',
+        ),
+      );
     }
   }
 

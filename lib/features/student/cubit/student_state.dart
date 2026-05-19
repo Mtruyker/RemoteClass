@@ -9,6 +9,7 @@ class StudentState extends Equatable {
   final bool isDemonstrationActive;
   final bool isScreenLocked;
   final String? lastMessage;
+  final int lastMessageSequence;
   final List<DiscoveryInfo> discoveredTeachers;
   final String? statusMessage;
   final String? lastRemoteInput;
@@ -29,6 +30,7 @@ class StudentState extends Equatable {
     this.isDemonstrationActive = false,
     this.isScreenLocked = false,
     this.lastMessage,
+    this.lastMessageSequence = 0,
     this.discoveredTeachers = const [],
     this.statusMessage,
     this.lastRemoteInput,
@@ -50,6 +52,7 @@ class StudentState extends Equatable {
     bool? isDemonstrationActive,
     bool? isScreenLocked,
     String? lastMessage,
+    int? lastMessageSequence,
     List<DiscoveryInfo>? discoveredTeachers,
     String? statusMessage,
     String? lastRemoteInput,
@@ -71,6 +74,7 @@ class StudentState extends Equatable {
           isDemonstrationActive ?? this.isDemonstrationActive,
       isScreenLocked: isScreenLocked ?? this.isScreenLocked,
       lastMessage: lastMessage ?? this.lastMessage,
+      lastMessageSequence: lastMessageSequence ?? this.lastMessageSequence,
       discoveredTeachers: discoveredTeachers ?? this.discoveredTeachers,
       statusMessage: statusMessage ?? this.statusMessage,
       lastRemoteInput: lastRemoteInput ?? this.lastRemoteInput,
@@ -94,6 +98,7 @@ class StudentState extends Equatable {
     isDemonstrationActive,
     isScreenLocked,
     lastMessage,
+    lastMessageSequence,
     discoveredTeachers,
     statusMessage,
     lastRemoteInput,

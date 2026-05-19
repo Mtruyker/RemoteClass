@@ -43,11 +43,26 @@ class _StudentClientScreenState extends State<StudentClientScreen>
   Widget build(BuildContext context) {
     return BlocListener<StudentCubit, StudentState>(
       listenWhen: (previous, current) =>
-          !previous.isDemonstrationActive && current.isDemonstrationActive,
+          (!previous.isDemonstrationActive && current.isDemonstrationActive) ||
+          previous.isScreenLocked != current.isScreenLocked ||
+          previous.lastMessageSequence != current.lastMessageSequence,
       listener: (context, state) {
-        Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => const DemonstrationViewScreen()),
-        );
+        if (state.isDemonstrationActive) {
+          Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const DemonstrationViewScreen()),
+          );
+        }
+
+        if (state.isScreenLocked) {
+          _showLockedWindow();
+        } else {
+          _restoreUnlockedWindow();
+        }
+
+        final message = state.lastMessage?.trim();
+        if (message != null && message.isNotEmpty) {
+          _showTeacherMessage(context, message);
+        }
       },
       child: Scaffold(
         appBar: AppBar(
@@ -91,6 +106,47 @@ class _StudentClientScreenState extends State<StudentClientScreen>
         ),
       ),
     );
+  }
+
+  Future<void> _showLockedWindow() async {
+    await windowManager.show();
+    await windowManager.setSkipTaskbar(false);
+    await windowManager.setAlwaysOnTop(true);
+    await windowManager.setFullScreen(true);
+    await windowManager.focus();
+  }
+
+  Future<void> _restoreUnlockedWindow() async {
+    await windowManager.setFullScreen(false);
+    await windowManager.setAlwaysOnTop(false);
+  }
+
+  Future<void> _showTeacherMessage(BuildContext context, String message) async {
+    await windowManager.show();
+    await windowManager.setSkipTaskbar(false);
+    await windowManager.setAlwaysOnTop(true);
+    await windowManager.focus();
+
+    if (!context.mounted) return;
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: true,
+      builder: (_) => AlertDialog(
+        title: const Text('РЎРѕРѕР±С‰РµРЅРёРµ РѕС‚ РїСЂРµРїРѕРґР°РІР°С‚РµР»СЏ'),
+        content: SelectableText(message),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('OK'),
+          ),
+        ],
+      ),
+    );
+
+    if (!context.mounted || context.read<StudentCubit>().state.isScreenLocked) {
+      return;
+    }
+    await windowManager.setAlwaysOnTop(false);
   }
 }
 
